@@ -8,7 +8,8 @@ function status(message){$('status').textContent=message}
 function counts(){
   const text=editor.innerText
   const {words,lines,chars}=Desk.count(text)
-  $('stats').textContent=[words+' words',chars+' characters',lines+' lines',Math.ceil(words/220)+' min read'].join('  ·  ')
+  const label=(n,unit)=>n+' '+unit+(n===1?'':'s')
+  $('stats').textContent=[label(words,'word'),label(chars,'character'),label(lines,'line'),Math.ceil(words/220)+' min read'].join('  ·  ')
 }
 function draw(){
   document.body.dataset.theme=$('theme').value
