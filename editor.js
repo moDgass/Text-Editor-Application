@@ -1,179 +1,156 @@
-//all of the client side behaviour is in this file
-
-// helper to update counters
-function updateCounters() {
-  const text = editor.innerText
-
-  // character count is length of innerText
-  const charCount = text.length
-  charCountSpan.textContent = 'Chars: ' + charCount
-
-  // words are separated by whitespace
-  const words = text.trim().split(/\s+/).filter(w => w.length > 0)
-  wordCountSpan.textContent = 'Words: ' + words.length
-
-  // lines count by newline characters
-  const lines = text.split(/\n/).length
-  lineCountSpan.textContent = 'Lines: ' + lines
+'use strict'
+const $=id=>document.getElementById(id)
+const editor=$('editor')
+const key='desk:v2'
+let size=20, timer=0, active=0, previous=null, checkpoint=null
+const controls=['theme','font','padding','margin','paper','ink','align']
+function status(message){$('status').textContent=message}
+function counts(){
+  const text=editor.innerText
+  const {words,lines,chars}=Desk.count(text)
+  $('stats').textContent=[words+' words',chars+' characters',lines+' lines',Math.ceil(words/220)+' min read'].join('  ·  ')
 }
-
-// start a timer when the editor is focused
-let secondsElapsed = 0
-let timerInterval = null
-function startTimer() {
-  if (timerInterval) return
-  timerInterval = setInterval(() => {
-    secondsElapsed++
-    const m = String(Math.floor(secondsElapsed / 60)).padStart(2, '0')
-    const s = String(secondsElapsed % 60).padStart(2, '0')
-    timerSpan.textContent = `Time: ${m}:${s}`
-  }, 1000)
+function draw(){
+  document.body.dataset.theme=$('theme').value
+  $('size').value=size
+  editor.style.fontFamily=$('font').value
+  editor.style.fontSize=size+'px'
+  editor.style.marginBlock=$('margin').value+'px'
+  editor.style.padding='min('+$('padding').value+'px, 6vw)'
+  editor.style.backgroundColor=$('paper').value
+  editor.style.color=$('ink').value
 }
-
-// simple function to create palette picker
-// I will reuse this for both text and background
-function createColorPicker(container, label, applyFn) {
-  // container is an element where I append controls
-  const input = document.createElement('input')
-  input.type = 'color'
-  input.value = '#000000'
-  input.addEventListener('input', () => {
-    applyFn(input.value)
-  })
-  const lab = document.createElement('label')
-  lab.textContent = label + ' ' // add a space after label for better spacing
-  lab.appendChild(input)
-  container.appendChild(lab)
+function snapshot(){
+  return {title:$('title').value,html:editor.innerHTML,size,options:Object.fromEntries(controls.map(k=>[k,$(k).value]))}
 }
-
-// reference main elements after DOM is ready
-window.addEventListener('DOMContentLoaded', () => {
-  window.editor = document.getElementById('editor')
-  window.charCountSpan = document.getElementById('charCount')
-  window.wordCountSpan = document.getElementById('wordCount')
-  window.lineCountSpan = document.getElementById('lineCount')
-  window.timerSpan = document.getElementById('timer')
-
-  // initial counter update
-  updateCounters()
-
-  // font family change
-  document.getElementById('fontFamily').addEventListener('change', e => {
-    editor.style.fontFamily = e.target.value
-  })
-
-  // font size selectors
-  const sizeSelect = document.getElementById('fontSize')
-  sizeSelect.addEventListener('change', e => {
-    editor.style.fontSize = e.target.value
-  })
-
-  document.getElementById('increaseSize').addEventListener('click', () => {
-    const current = parseInt(window.getComputedStyle(editor).fontSize)
-    editor.style.fontSize = (current + 2) + 'px'
-  })
-  document.getElementById('decreaseSize').addEventListener('click', () => {
-    const current = parseInt(window.getComputedStyle(editor).fontSize)
-   if(current > 8) editor.style.fontSize = (current - 2) + 'px'
-  })
-
-  // formatting buttons
-  document.getElementById('boldBtn').addEventListener('click', () => {
-    document.execCommand('bold')
-  })
-  document.getElementById('italicBtn').addEventListener('click', () => {
-    document.execCommand('italic')
-  })
-  document.getElementById('underlineBtn').addEventListener('click', () => {
-    document.execCommand('underline')
-  })
-
-  // alignment
-  document.querySelectorAll('.align').forEach(btn => {
-    btn.addEventListener('click', () => {
-      // map simple keyword to the proper execCommand name
-      const map = {
-        left: 'justifyLeft',
-        center: 'justifyCenter',
-        right: 'justifyRight',
-        justify: 'justifyFull'
-      };
-      document.execCommand(map[btn.dataset.align]);
-
-      // active styling for selected alignment
-      document.querySelectorAll('.align').forEach(x => x.classList.remove('active'));
-      btn.classList.add('active');
-    });
-  });
-
-
-  // color pickers
-  createColorPicker(document.getElementById('textColorPicker'), 'Text', value => {
-    document.execCommand('foreColor', false, value)
-  })
-  createColorPicker(document.getElementById('bgColorPicker'), 'Background', value => {
-    document.execCommand('hiliteColor', false, value)
-  })
-
-  // find replace toggle
-  const findDiv = document.getElementById('findReplace')
-  document.getElementById('toggleFind').addEventListener('click', () => {
-    findDiv.classList.toggle('hidden')
-  })
-  document.getElementById('doReplace').addEventListener('click', () => {
-    const findValue = document.getElementById('findInput').value
-    const replaceValue = document.getElementById('replaceInput').value
-    if (findValue) {
-      const html = editor.innerHTML
-      editor.innerHTML = html.split(findValue).join(replaceValue)
-    }
-    updateCounters()
-  })
-
-  // image insertion
-  document.getElementById('insertImage').addEventListener('click', () => {
-    const url = document.getElementById('imgUrl').value
-    if (url) {
-      const img = document.createElement('img')
-      img.src = url
-      img.style.maxWidth = '100%'
-      document.getElementById('images').appendChild(img)
-      document.getElementById('imgUrl').value = ''
-    }
-  })
-
-  // counters and timer updates when editing
-  editor.addEventListener('input', () => {
-    updateCounters()
-  })
-  editor.addEventListener('focus', () => {
-    startTimer()
-  })
-
-  // margin and padding control
-  document.getElementById('marginCtrl').addEventListener('input', e => {
-    editor.style.margin = e.target.value + 'px'
-  })
-  document.getElementById('paddingCtrl').addEventListener('input', e => {
-    editor.style.padding = e.target.value + 'px'
-  })
-
-  // timer reset
-  document.getElementById('resetTimer').addEventListener('click', () => {
-    secondsElapsed = 0
-    timerSpan.textContent = 'Time: 00:00'
-  })
-
-  // theme selection for toolbar and editor styling
-  document.getElementById('themeSelector').addEventListener('change', e => {
-    const theme = e.target.value
-    const toolbar = document.getElementById('toolbar')
-    toolbar.className = theme
-
-    // Keep editor theme in sync with toolbar
-    editor.className = theme + 'Theme'
-  })
-
-  // set initial theme class
-  document.getElementById('themeSelector').dispatchEvent(new Event('change'))
+function persist(){
+  clearTimeout(timer)
+  const current=snapshot()
+  if(checkpoint && JSON.stringify(current)!==JSON.stringify(checkpoint)) previous=checkpoint
+  checkpoint=current
+  $('restore').disabled=!previous
+  try{
+    localStorage.setItem(key,JSON.stringify({current,previous}))
+    status('Saved in this browser')
+  }catch{status('Local save unavailable. Export your text.')}
+}
+function change(){
+  counts()
+  status('Editing…')
+  clearTimeout(timer)
+  timer=setTimeout(persist,1500)
+}
+// Reconstruct supported rich text without restoring event handlers, URLs or arbitrary CSS.
+function clean(node){
+  if(node.nodeType===Node.TEXT_NODE) return document.createTextNode(node.textContent)
+  const allowed=['B','I','U','STRONG','EM','DIV','BR','P','SPAN']
+  const output=allowed.includes(node.tagName)?document.createElement(node.tagName):document.createDocumentFragment()
+  if(output.style && node.style){
+    const align=node.style.textAlign || node.getAttribute('align')
+    if(['left','right','center','justify'].includes(align)) output.style.textAlign=align
+    if(node.style.fontWeight==='bold') output.style.fontWeight='bold'
+    if(node.style.fontStyle==='italic') output.style.fontStyle='italic'
+    if(node.style.textDecoration==='underline') output.style.textDecoration='underline'
+  }
+  for(const child of node.childNodes) output.append(clean(child))
+  return output
+}
+function load(doc){
+  const template=document.createElement('template')
+  template.innerHTML=doc.html
+  editor.replaceChildren(clean(template.content))
+  $('title').value=doc.title
+  for(const name of controls) $(name).value=doc.options[name]
+  size=Desk.limit(doc.size)
+  draw();counts()
+}
+try{
+  const data=JSON.parse(localStorage.getItem(key))
+  if(data?.current){load(data.current);previous=data.previous;status('Draft restored')}
+}catch{status('Could not recover the saved draft.')}
+checkpoint=snapshot()
+$('restore').disabled=!previous
+draw();counts()
+$('restore').onclick=()=>{
+  const target=previous
+  if(target){load(target);persist()}
+}
+editor.oninput=change
+editor.onpaste=e=>{
+  e.preventDefault()
+  document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))
+}
+editor.ondrop=e=>e.preventDefault()
+window.addEventListener('pagehide',persist)
+$('title').oninput=change
+const palettes={Light:['#fffefa','#252e29'],Dark:['#252b33','#f0f4ff'],Sepia:['#fff7e6','#513f2c'],Ocean:['#f0fbff','#143750'],Forest:['#f7fcf0','#234831'],Neon:['#2f2549','#aaefdf']}
+for(const id of controls) $(id).oninput=()=>{
+  if(id==='theme') [$('paper').value,$('ink').value]=palettes[$('theme').value]
+  if(id==='align'){editor.focus();document.execCommand('justify'+$('align').value)}
+  draw();change()
+}
+for(const b of document.querySelectorAll('[data-cmd]')){
+  b.onmousedown=e=>e.preventDefault()
+  b.onclick=()=>{editor.focus();document.execCommand(b.dataset.cmd);change()}
+}
+for(const [id,delta] of [['smaller',-2],['larger',2]]){
+  $(id).onclick=()=>{size=Desk.limit(size+delta);draw();change()}
+}
+function fresh(text,title){
+  if(editor.innerText.trim() && !confirm('Replace the current draft? A single previous version is kept.')) return
+  persist()
+  editor.textContent=text
+  $('title').value=title
+  counts();persist();editor.focus()
+}
+$('new').onclick=()=>fresh('','')
+$('open').onclick=()=>$('file').click()
+$('file').onchange=async e=>{
+  const file=e.target.files[0]
+  if(!file) return
+  e.target.value=''
+  if(file.size>2*1024*1024){status('Choose a text file under 2 MB.');return}
+  try{fresh(await file.text(),file.name.replace(/\.(md|txt)$/i,''))}
+  catch{status('Unable to open this file.')}
+}
+$('save').onclick=()=>{
+  persist()
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([editor.innerText],{type:'text/plain;charset=utf-8'}))
+  a.download=Desk.name($('title').value)
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+$('print').onclick=()=>window.print()
+$('focus').onclick=()=>{
+  const on=document.body.classList.toggle('focused')
+  $('focus').textContent=on?'Exit focus':'Focus'
+  editor.focus()
+}
+$('find').onclick=()=>{$('replacePanel').hidden=false;$('term').focus()}
+$('close').onclick=()=>{$('replacePanel').hidden=true;editor.focus()}
+$('replace').onclick=()=>{
+  persist()
+  const walker=document.createTreeWalker(editor,NodeFilter.SHOW_TEXT)
+  let total=0,node
+  while((node=walker.nextNode())){
+    const [next,n]=Desk.replace(node.data,$('term').value,$('replacement').value)
+    if(n) node.data=next
+    total+=n
+  }
+  counts();persist();status(total+' replacements within text runs')
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    $('replacePanel').hidden=true
+    if(document.body.classList.contains('focused')) $('focus').click()
+  }
+  if((e.ctrlKey||e.metaKey)&&['s','f'].includes(e.key.toLowerCase())){
+    e.preventDefault()
+    $(e.key.toLowerCase()==='s'?'save':'find').click()
+  }
 })
+function clock(){
+  $('time').value=[Math.floor(active/60),active%60].map(n=>String(n).padStart(2,'0')).join(':')
+}
+setInterval(()=>{if(document.hasFocus()&&document.activeElement===editor){active++;clock()}},1000)
+$('reset').onclick=()=>{active=0;clock()}

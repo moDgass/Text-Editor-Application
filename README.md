@@ -1,41 +1,16 @@
-Mohamed Gassama
-# Text Editor Application
-This express application implements a browser text editor with a variety of styling features
+# Desk | Browser text editor
 
-# Running Inside Powershell
-1. Install dependencies with 
-npm install
-2. Start the server with 
-node app.js
-3. Open http://localhost:3000/ in your browser
+[Open the writing desk](https://modgass.github.io/Text-Editor-Application/)
 
-🚀 Features
+Write in the browser, open local text or Markdown files, switch themes and save a plain text copy. Print to keep the styled layout. The app has no runtime dependencies, sign-in or document upload.
 
-🎨 Styling & Formatting
-- Font Family Selection — Choose between three distinct font types
-- Font Size Controls — Increase/decrease buttons + dropdown selector
-- Text Formatting — Bold, italic, underline
-- Text Alignment — Left, center, right, justify
+## Run locally
 
-🎛️ Color & Theme Controls
-- Text Color Picker — Custom RGB palette
-- Background Color Picker — Uses the same modular palette logic
-- Theme Selector — Applies themes to the editor panel (not the text)
+Use Node.js 20 or later. From the repository root run `npm start` and open http://127.0.0.1:3000. Run `npm test` for the server and text helpers. The server exposes only the editor and its assets. The public build uses the same files.
 
-🔍 Find & Replace
-- Hidden search panel revealed via button
-- Supports keyword search and replacement
+* Ctrl/⌘ S saves a plain text file. Ctrl/⌘ F opens literal, case-sensitive replacement. Matching stays within each text run so inline formatting survives.
+* Change typeface, ink, paper, padding and margins. Use bold, italic, underline and paragraph alignment. Focus mode hides the toolbar. Escape returns to the regular view.
+* The timer counts focused seconds. Word and character counts, lines and an estimated read time update as you write.
+* The browser saves a draft and one previous version after an editing pause. Restore swaps those versions. Local storage is specific to the browser and origin, can be cleared, and is unencrypted. Avoid sensitive information on shared devices. Export before switching devices or clearing site data.
 
-🖼️ Image Insertion
-- Insert an online image by URL
-- Displayed neatly below the editor
-
-📊 Live Counters
-- Character count
-- Word count
-- Line count
-- Editing time (minutes + seconds)
-
-📐 Layout Controls
-- Margin adjustment
-- Padding adjustment
+Pasted content is inserted as plain text. Draft recovery rebuilds a small set of formatting elements and strips links, scripts and unrelated markup. Formatting buttons depend on browser editing support. Plain text exports omit styles.
