@@ -24,6 +24,11 @@ function draw(){
 function snapshot(){
   return {title:$('title').value,html:editor.innerHTML,size,options:Object.fromEntries(controls.map(k=>[k,$(k).value]))}
 }
+let lastRead=null
+function conflict(){
+  $('conflict').hidden=false
+  status('Autosave paused · resolve draft conflict')
+}
 function persist(){
   clearTimeout(timer)
   const current=snapshot()
@@ -31,7 +36,11 @@ function persist(){
   checkpoint=current
   $('restore').disabled=!previous
   try{
-    localStorage.setItem(key,JSON.stringify({current,previous}))
+    const next=JSON.stringify({current,previous})
+    if(Desk.conflict(lastRead,localStorage.getItem(key),next))return conflict()
+    localStorage.setItem(key,next)
+    lastRead=next
+    $('conflict').hidden=true
     status('Saved in this browser')
   }catch{status('Local save unavailable. Export your text.')}
 }
@@ -66,7 +75,8 @@ function load(doc){
   draw();counts()
 }
 try{
-  const data=JSON.parse(localStorage.getItem(key))
+  lastRead=localStorage.getItem(key)
+  const data=JSON.parse(lastRead)
   if(data?.current){load(data.current);previous=data.previous;status('Draft restored')}
 }catch{status('Could not recover the saved draft.')}
 checkpoint=snapshot()
@@ -82,7 +92,37 @@ editor.onpaste=e=>{
   document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))
 }
 editor.ondrop=e=>e.preventDefault()
-window.addEventListener('pagehide',persist)
+window.addEventListener('pagehide',()=>{
+  if(JSON.stringify(snapshot())!==JSON.stringify(checkpoint))persist()
+})
+window.addEventListener('storage',e=>{
+  if((e.key===key || e.key===null) && e.newValue!==lastRead)conflict()
+})
+$('reloadDraft').onclick=()=>{
+  if(!confirm('Discard this tab’s changes and load the saved draft?'))return
+  clearTimeout(timer)
+  try{
+    const latest=localStorage.getItem(key), data=JSON.parse(latest)
+    if(!data?.current){status('No saved draft found. You can still keep this version.');return}
+    load(data.current)
+    lastRead=latest
+    checkpoint=snapshot()
+    previous=data.previous
+    $('restore').disabled=!previous
+    $('conflict').hidden=true
+    status('Loaded saved draft')
+  }catch{status('Could not read the other draft.')}
+}
+$('keepDraft').onclick=()=>{
+  if(!confirm('Save this version and keep the other draft as the previous version?'))return
+  try{
+    const latest=localStorage.getItem(key), data=JSON.parse(latest)
+    lastRead=latest
+    previous=data?.current||previous
+    checkpoint=snapshot()
+    persist()
+  }catch{status('Unable to replace the saved draft. Download a backup.')}
+}
 $('title').oninput=change
 const palettes={Light:['#fffefa','#252e29'],Dark:['#252b33','#f0f4ff'],Sepia:['#fff7e6','#513f2c'],Ocean:['#f0fbff','#143750'],Forest:['#f7fcf0','#234831'],Neon:['#2f2549','#aaefdf']}
 for(const id of controls) $(id).oninput=()=>{
@@ -110,9 +150,26 @@ $('file').onchange=async e=>{
   const file=e.target.files[0]
   if(!file) return
   e.target.value=''
-  if(file.size>2*1024*1024){status('Choose a text file under 2 MB.');return}
-  try{fresh(await file.text(),file.name.replace(/\.(md|txt)$/i,''))}
-  catch{status('Unable to open this file.')}
+  const backup=/\.json$/i.test(file.name)
+  if(file.size>(backup?12:2)*1024*1024){status('Choose a smaller file. Text limit 2 MB, backup limit 12 MB.');return}
+  try{
+    const text=await file.text()
+    if(!backup){fresh(text,file.name.replace(/\.(md|txt)$/i,''));return}
+    const doc=Desk.unpack(text)
+    if(editor.innerText.trim()&&!confirm('Replace the current draft with this backup?'))return
+    persist()
+    load(doc)
+    persist()
+  }catch{status(backup?'Unable to restore this Desk backup.':'Unable to open this file.')}
+}
+$('backup').onclick=()=>{
+  const blob=new Blob([Desk.backup(snapshot())],{type:'application/json'})
+  if(blob.size>12*1024*1024){status('Backup exceeds 12 MB. Export plain text instead.');return}
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(blob)
+  a.download=Desk.name($('title').value).slice(0,-4)+'.desk.json'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 $('save').onclick=()=>{
   persist()

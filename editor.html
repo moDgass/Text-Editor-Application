@@ -4,9 +4,11 @@
 <title>Desk · Text editor</title><link rel="stylesheet" href="style.css"><script defer src="tools.js"></script><script defer src="editor.js"></script></head>
 <body><main>
 <header><strong><span>✎</span> Desk</strong><div class="row">
-<button id="new">New</button><button id="open">Open text</button><input type="file" accept="text/plain,.txt,.md" id="file" hidden>
-<button id="restore">Restore previous</button><button id="print">Print</button><button id="save">↓ Save .txt</button></div></header>
+<button id="new">New</button><button id="open">Open file</button><input type="file" accept="text/plain,.txt,.md,.json,application/json" id="file" hidden>
+<button id="backup">↓ Backup</button><button id="restore">Restore previous</button><button id="print">Print</button><button id="save">↓ Save .txt</button></div></header>
 <div class="row top"><input id="title" placeholder="Untitled" aria-label="Document title" maxlength="80"><span role="status" id="status">Drafts saved in this browser</span></div>
+<div id="conflict" role="alert" hidden>Another tab changed this draft. Autosave is paused. Download a backup to keep both.
+<button id="reloadDraft">Load saved draft</button><button id="keepDraft">Keep this version</button></div>
 <div class="row toolbar" aria-label="Formatting">
 <select id="font" aria-label="Typeface"><option>Georgia</option><option>Arial</option><option>Verdana</option><option>Times New Roman</option><option>Courier New</option><option>Trebuchet MS</option></select>
 <button id="smaller" aria-label="Decrease type size">−</button><output id="size">20</output><button id="larger" aria-label="Increase type size">+</button>
@@ -19,5 +21,5 @@
 <div class="row" id="replacePanel" hidden><input type="search" placeholder="Find exact text" aria-label="Search text" id="term"><input placeholder="Replace with" aria-label="Replacement" id="replacement"><button id="replace">Replace all</button><button id="close">Close</button></div>
 <article id="editor" role="textbox" aria-label="Document" aria-multiline="true" contenteditable="true" spellcheck="true"></article>
 <footer><span id="stats"></span><div class="row">Active time <output id="time">00:00</output><button id="reset">Reset</button></div></footer>
-<p class="help">Ctrl/⌘ S saves plain text. Ctrl/⌘ F finds text. Escape exits focus mode. Drafts and the previous version live in this browser. Export important work before clearing site data.</p>
+<p class="help">Backup keeps text and formatting in a .desk.json file. Open file restores it. Ctrl/⌘ S saves plain text. Ctrl/⌘ F finds text. Escape exits focus mode. Drafts and the previous version live in this browser. Export important work before clearing site data.</p>
 </main></body></html>

@@ -28,3 +28,20 @@ test('serve the complete application and keep project files private',async t=>{
   assert.equal((await fetch(base+'/package.json')).status,404)
   assert.equal((await fetch(base+'/.git/config')).status,404)
 })
+
+test('versioned rich drafts round trip and malformed options fail closed',()=>{
+  const doc={title:'Page',html:'<b>One</b>',size:20,options:{
+    theme:'Light',font:'Georgia',ink:'#123456',paper:'#FFFefa',padding:'10',margin:'30',align:'Left'}}
+  assert.deepEqual(tools.unpack(tools.backup(doc)),doc)
+  for(const bad of [{size:100},{html:42},{options:{...doc.options,font:'invalid'}},
+    {options:{...doc.options,padding:'-1'}}]){
+    assert.throws(()=>tools.unpack(tools.backup({...doc,...bad})))
+  }
+  assert.throws(()=>tools.unpack('{}'))
+})
+test('a stale tab may save only when the stored value already matches',()=>{
+  assert.equal(tools.conflict(null,'other','mine'),true)
+  assert.equal(tools.conflict('old',null,'mine'),true)
+  assert.equal(tools.conflict('old','new','new'),false)
+  assert.equal(tools.conflict('old','old','new'),false)
+})
